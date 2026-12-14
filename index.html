@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>酷洛米電子寵物機 - KUROMI Virtual Pet</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --shell-purple: #d8a8f8;
+      --shell-purple-dark: #b67ce0;
+      --shell-purple-light: #edd3ff;
+      --faceplate-bg: #1c1424;
+      --btn-pink: #ff69b4;
+      --btn-pink-dark: #d9468f;
+      --lcd-bg: #b8c2b0;
+      --lcd-pixel: #20261e;
+      --lcd-pixel-ghost: rgba(32, 38, 30, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background: radial-gradient(circle at 50% 30%, #fcf4ff 0%, #f1dfff 55%, #e3c4fa 100%);
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      color: #342142;
+    }
+
+    /* 背景浮動可愛圖案裝飾 */
+    .bg-pattern {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.28;
+      background-image: radial-gradient(#b57edc 1.5px, transparent 1.5px), radial-gradient(#ff85c0 1.5px, #fcf4ff 1.5px);
+      background-size: 40px 40px;
+      background-position: 0 0, 20px 20px;
+      z-index: 0;
+    }
+
+    /* 掌上機本體外殼 */
+    .tamagotchi-shell {
+      position: relative;
+      width: 340px;
+      height: 375px;
+      border-radius: 50% 50% 48% 48% / 53% 53% 47% 47%;
+      background: linear-gradient(145deg, var(--shell-purple-light) 0%, var(--shell-purple) 45%, var(--shell-purple-dark) 100%);
+      box-shadow:
+        0 22px 45px rgba(96, 46, 133, 0.32),
+        inset 0 8px 18px rgba(255, 255, 255, 0.85),
+        inset 0 -14px 24px rgba(124, 65, 168, 0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      transition: transform 0.2s ease;
+    }
+
+    @media (max-width: 380px) {
+      .tamagotchi-shell {
+        transform: scale(0.92);
+      }
+    }
+
+    /* 頂部金屬鑰匙圈環 */
+    .keychain-loop {
+      position: absolute;
+      top: -16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 54px;
+      height: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: -1;
+    }
+
+    .keychain-nub {
+      width: 14px;
+      height: 18px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #b8b8c2, #ffffff, #8e8e99);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .keychain-ring {
+      position: absolute;
+      top: -16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 4px solid #d4d4dc;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.25), inset 0 1px 2px #fff;
+    }
+
+    /* 黑色/深紫面板 */
+    .faceplate {
+      position: relative;
+      width: 274px;
+      height: 294px;
+      border-radius: 50% 50% 48% 48% / 52% 52% 48% 48%;
+      background-color: var(--faceplate-bg);
+      background-image: radial-gradient(#563578 2.5px, transparent 2.5px);
+      background-size: 16px 16px;
+      box-shadow:
+        inset 0 4px 12px rgba(0, 0, 0, 0.85),
+        0 2px 4px rgba(255, 255, 255, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 14px;
+      overflow: hidden;
+    }
+
+    /* KUROMI 彩色標誌 */
+    .kuromi-logo {
+      font-family: 'Noto Sans TC', sans-serif;
+      font-weight: 900;
+      font-size: 17px;
+      letter-spacing: 1.5px;
+      padding: 1px 10px;
+      border-radius: 999px;
+      background: rgba(20, 12, 28, 0.85);
+      border: 1.5px solid #a875d6;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+      margin-bottom: 8px;
+      z-index: 5;
+      display: flex;
+      gap: 1px;
+    }
+    .kuromi-logo span:nth-child(1) { color: #ff80bf; }
+    .kuromi-logo span:nth-child(2) { color: #9ce5ff; }
+    .kuromi-logo span:nth-child(3) { color: #ffe680; }
+    .kuromi-logo span:nth-child(4) { color: #d59bff; }
+    .kuromi-logo span:nth-child(5) { color: #9effb8; }
+    .kuromi-logo span:nth-child(6) { color: #ff99cc; }
+
+    /* LCD 螢幕外框與凹槽 */
+    .lcd-bezel {
+      position: relative;
+      width: 158px;
+      height: 158px;
+      border-radius: 14px;
+      background: #2b2233;
+      padding: 6px;
+      box-shadow:
+        inset 0 4px 8px rgba(0,0,0,0.9),
+        0 1px 2px rgba(255,255,255,0.25);
+      z-index: 5;
+    }
+
+    .lcd-screen-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 8px;
+      background: var(--lcd-bg);
+      overflow: hidden;
+      box-shadow: inset 3px 3px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    /* LCD 像素格線與反光質感 */
+    .lcd-grid-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(32, 38, 30, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(32, 38, 30, 0.06) 1px, transparent 1px);
+      background-size: 3px 3px;
+      z-index: 3;
+    }
+
+    .lcd-glare {
+      position: absolute;
+      top: -30%;
+      left: -30%;
+      width: 160%;
+      height: 65%;
+      background: linear-gradient(180deg, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0) 100%);
+      transform: rotate(-22deg);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    canvas#lcdCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* 三顆粉色實體按鈕 */
+    .buttons-row {
+      display: flex;
+      gap: 20px;
+      margin-top: 18px;
+      z-index: 6;
+    }
+
+    .tama-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: radial-gradient(circle at 35% 30%, #ff9ed0 0%, var(--btn-pink) 55%, var(--btn-pink-dark) 100%);
+      box-shadow:
+        0 5px 0 #8f2459,
+        0 8px 12px rgba(0, 0, 0, 0.65),
+        inset 0 2px 4px rgba(255, 255, 255, 0.75);
+      cursor: pointer;
+      transition: transform 0.06s ease, box-shadow 0.06s ease;
+      position: relative;
+    }
+
+    .tama-btn:active, .tama-btn.pressed {
+      transform: translateY(4px);
+      box-shadow:
+        0 1px 0 #8f2459,
+        0 3px 5px rgba(0, 0, 0, 0.65),
+        inset 0 2px 4px rgba(255, 255, 255, 0.5);
+    }
+
+    /* 面板裝飾 SVG 貼紙 */
+    .face-deco {
+      position: absolute;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* 場景圖鑑卡片 */
+    .scene-card {
+      background: #ffffff;
+      border: 3px solid #d5a3f5;
+      border-radius: 14px;
+      box-shadow: 0 6px 14px rgba(133, 72, 179, 0.16);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      overflow: hidden;
+    }
+
+    .scene-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 20px rgba(133, 72, 179, 0.25);
+    }
+
+    .scene-card canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .pixel-font {
+      font-family: 'DotGothic16', monospace;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .float-anim {
+      animation: floatSlow 3.5s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between py-4 px-3 md:py-6">
+  <div class="bg-pattern"></div>
+
+  <!-- 頂部標題與音效控制列 -->
+  <header class="relative z-10 w-full max-w-4xl flex flex-wrap items-center justify-between gap-2 bg-white/80 backdrop-blur-md px-4 py-2.5 rounded-2xl border-2 border-purple-200 shadow-sm mb-4">
+    <div class="flex items-center gap-2.5">
+      <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-purple-600 text-white font-black text-sm shadow">😈</span>
+      <div>
+        <h1 class="text-base md:text-lg font-black text-purple-900 tracking-wide">酷洛米電子寵物機 <span class="text-xs font-bold text-pink-500">Wakuwaku LCD</span></h1>
+        <p class="text-[11px] text-purple-600">照顧酷洛米、挑戰接接樂、收集 12 種隨機驚喜場景！</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="btnSoundToggle" class="px-3 py-1.5 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer border border-purple-300">
+        <span id="soundIcon">🔊</span>
+        <span id="soundText">音效開啟</span>
+      </button>
+      <button id="btnTriggerWaku" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-pink-500 to-purple-500 hover:from-pink-600 hover:to-purple-600 text-white font-bold text-xs shadow transition cursor-pointer">
+        ✨ 隨機驚喜
+      </button>
+    </div>
+  </header>
+
+  <!-- 主要互動區：左右環繞預覽卡片 + 中央掌上主機 -->
+  <main class="relative z-10 w-full max-w-5xl flex flex-col lg:flex-row items-center justify-center gap-6 my-auto">
+
+    <!-- 左側精選場景預覽 (桌機版顯示，對應原圖左右環繞卡片) -->
+    <div class="hidden lg:flex flex-col gap-5 items-end">
+      <div class="scene-card p-2 w-32 cursor-pointer float-anim" onclick="previewSceneFromAlbum(0)" title="點擊重播場景">
+        <div class="bg-[#b8c2b0] rounded-lg p-1 border border-purple-200">
+          <canvas id="sidePreview0" width="48" height="48" class="w-full h-auto rounded"></canvas>
+        </div>
+        <p class="text-[11px] font-bold text-center text-purple-900 mt-1 truncate">海邊戲水 🏖️</p>
+      </div>
+      <div class="scene-card p-2 w-32 cursor-pointer float-anim" style="animation-delay: 0.8s" onclick="previewSceneFromAlbum(1)" title="點擊重播場景">
+        <div class="bg-[#b8c2b0] rounded-lg p-1 border border-purple-200">
+          <canvas id="sidePreview1" width="48" height="48" class="w-full h-auto rounded"></canvas>
+        </div>
+        <p class="text-[11px] font-bold text-center text-purple-900 mt-1 truncate">草莓泡泡浴 🍓</p>
+      </div>
+      <div class="scene-card p-2 w-32 cursor-pointer float-anim" style="animation-delay: 1.5s" onclick="previewSceneFromAlbum(2)" title="點擊重播場景">
+        <div class="bg-[#b8c2b0] rounded-lg p-1 border border-purple-200">
+          <canvas id="sidePreview2" width="48" height="48" class="w-full h-auto rounded"></canvas>
+        </div>
+        <p class="text-[11px] font-bold text-center text-purple-900 mt-1 truncate">獨輪車特技 🎪</p>
+      </div>
+    </div>
+
+    <!-- 中央酷洛米實體掌上主機 -->
+    <div class="flex flex-col items-center">
+      <div class="tamagotchi-shell" id="deviceShell">
+        <!-- 鑰匙圈吊環 -->
+        <div class="keychain-ring"></div>
+        <div class="keychain-loop">
+          <div class="keychain-nub"></div>
+          <div class="keychain-nub"></div>
+        </div>
+
+        <!-- 深色波點面板 -->
+        <div class="faceplate">
+          <!-- 面板周圍閃電、星星、愛心裝飾 -->
+          <svg class="face-deco top-7 left-5 w-7 h-7 opacity-85" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2">
+            <polygon points="12 2 15 9 22 9 16 14 18 21 12 17 6 21 8 14 2 9 9 9" fill="#fde047"/>
+          </svg>
+          <svg class="face-deco top-16 left-3 w-8 h-8 opacity-85" viewBox="0 0 24 24" fill="none" stroke="#e879f9" stroke-width="2">
+            <path d="M13 2L4 14h7l-2 8 11-12h-7l2-8z" fill="#2e1a47"/>
+          </svg>
+          <svg class="face-deco top-8 right-6 w-6 h-6 opacity-90" viewBox="0 0 24 24" fill="#f472b6" stroke="#fbcfe8" stroke-width="1.5">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+          <svg class="face-deco bottom-16 right-4 w-7 h-7 opacity-90" viewBox="0 0 24 24" fill="#fde047" stroke="#f59e0b" stroke-width="1.5">
+            <polygon points="12 2 15 9 22 9 16 14 18 21 12 17 6 21 8 14 2 9 9 9"/>
+          </svg>
+          <svg class="face-deco bottom-20 left-4 w-6 h-6 opacity-85" viewBox="0 0 24 24" fill="#38bdf8" stroke="#bae6fd" stroke-width="1.5">
+            <path d="M13 2L4 14h7l-2 8 11-12h-7l2-8z"/>
+          </svg>
+
+          <!-- KUROMI 彩色標誌 -->
+          <div class="kuromi-logo" aria-label="KUROMI">
+            <span>K</span><span>U</span><span>R</span><span>O</span><span>M</span><span>I</span>
+          </div>
+
+          <!-- LCD 螢幕 -->
+          <div class="lcd-bezel">
+            <div class="lcd-screen-wrapper">
+              <canvas id="lcdCanvas" width="48" height="48"></canvas>
+              <div class="lcd-grid-overlay"></div>
+              <div class="lcd-glare"></div>
+            </div>
+          </div>
+
+          <!-- 三顆實體粉色按鈕 -->
+          <div class="buttons-row">
+            <button id="btnA" class="tama-btn" aria-label="左鍵：選擇 / 向左" title="A 鍵：選擇 / 向左 (鍵盤 ← / A)"></button>
+            <button id="btnB" class="tama-btn" aria-label="中鍵：確認 / 動作" title="B 鍵：確認 / 動作 (鍵盤 Enter / Space)"></button>
+            <button id="btnC" class="tama-btn" aria-label="右鍵：返回 / 向右" title="C 鍵：返回 / 向右 (鍵盤 → / Esc)"></button>
+          </div>
+
+          <!-- 底部版權微字細節 -->
+          <div class="mt-2 text-[8px] tracking-widest text-purple-300/60 font-mono">
+            © SANRIO · WAKUWAKU LCD
+          </div>
+        </div>
+      </div>
+
+      <!-- 按鍵操作提示與快捷列 -->
+      <div class="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs text-purple-900 bg-white/80 backdrop-blur px-3.5 py-2 rounded-2xl border border-purple-200 shadow-sm">
+        <span class="font-bold text-pink-600">按鍵說明：</span>
+        <span class="px-2 py-0.5 rounded bg-pink-100 font-bold">左粉鍵 (←) 切換/左移</span>
+        <span class="px-2 py-0.5 rounded bg-pink-100 font-bold">中粉鍵 (Space) 確認</span>
+        <span class="px-2 py-0.5 rounded bg-pink-100 font-bold">右粉鍵 (→) 返回/右移</span>
+      </div>
+    </div>
+
+    <!-- 右側精選場景預覽 (桌機版顯示) -->
+    <div class="hidden lg:flex flex-col gap-5 items-start">
+      <div class="scene-card p-2 w-32 cursor-pointer float-anim" style="animation-delay: 0.4s" onclick="previewSceneFromAlbum(3)" title="點擊重播場景">
+        <div class="bg-[#b8c2b0] rounded-lg p-1 border border-purple-200">
+          <canvas id="sidePreview3" width="48" height="48" class="w-full h-auto rounded"></canvas>
+        </div>
+        <p class="text-[11px] font-bold text-center text-purple-900 mt-1 truncate">蝴蝶結變裝 🎀</p>
+      </div>
+      <div class="scene-card p-2 w-32 cursor-pointer float-anim" style="animation-delay: 1.1s" onclick="previewSceneFromAlbum(4)" title="點擊重播場景">
+        <div class="bg-[#b8c2b0] rounded-lg p-1 border border-purple-200">
+          <canvas id="sidePreview4" width="48" height="48" class="w-full h-auto rounded"></canvas>
+        </div>
+        <p class="text-[11px] font-bold text-center text-purple-900 mt-1 truncate">曬衣服日常 👕</p>
+      </div>
+      <div class="scene-card p-2 w-32 cursor-pointer float-anim" style="animation-delay: 1.8s" onclick="previewSceneFromAlbum(5)" title="點擊重播場景">
+        <div class="bg-[#b8c2b0] rounded-lg p-1 border border-purple-200">
+          <canvas id="sidePreview5" width="48" height="48" class="w-full h-auto rounded"></canvas>
+        </div>
+        <p class="text-[11px] font-bold text-center text-purple-900 mt-1 truncate">悠閒午睡 💤</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- 底部狀態與「隨機驚喜場景圖鑑 (12種)」抽屜面板 -->
+  <section class="relative z-10 w-full max-w-4xl mt-5 bg-white/85 backdrop-blur-md rounded-2xl border-2 border-purple-200 p-4 shadow-md">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div class="flex items-center gap-2">
+        <span class="text-lg">📖</span>
+        <h2 class="font-black text-purple-900 text-sm md:text-base">隨機驚喜場景圖鑑 (Wakuwaku Collection)</h2>
+        <span id="collectionBadge" class="px-2.5 py-0.5 rounded-full bg-pink-500 text-white text-xs font-bold">已收集 6 / 12</span>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span id="statusBanner" class="px-2.5 py-1 rounded-lg bg-purple-100 text-purple-800 font-bold">酷洛米心情超好！</span>
+      </div>
+    </div>
+
+    <!-- 圖鑑網格 -->
+    <div id="albumGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
+      <!-- 由 JS 動態生成 12 張像素場景卡 -->
+    </div>
+  </section>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. Web Audio API 復古 8-bit 音效引擎 (無外部音效檔)
+     * ============================================================================
+     */
+    class RetroAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioContext();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, duration = 0.08, type = 'square', delay = 0, vol = 0.08) {
+        if (this.muted) return;
+        try {
+          this.init();
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+
+          gain.gain.setValueAtTime(vol, this.ctx.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(this.ctx.currentTime + delay);
+          osc.stop(this.ctx.currentTime + delay + duration);
+        } catch (e) {
+          // 忽略未互動前的自動播放限制
+        }
+      }
+
+      beepSelect() {
+        this.playTone(880, 0.06, 'square', 0, 0.06);
+      }
+
+      beepConfirm() {
+        this.playTone(1046.5, 0.07, 'square', 0, 0.07);
+        this.playTone(1318.5, 0.11, 'square', 0.07, 0.07);
+      }
+
+      beepCancel() {
+        this.playTone(659.25, 0.07, 'square', 0, 0.06);
+        this.playTone(493.88, 0.1, 'square', 0.07, 0.06);
+      }
+
+      beepEat() {
+        this.playTone(523.25, 0.07, 'square', 0, 0.07);
+        this.playTone(659.25, 0.07, 'square', 0.09, 0.07);
+        this.playTone(783.99, 0.12, 'square', 0.18, 0.07);
+      }
+
+      beepCatch() {
+        this.playTone(1174.66, 0.06, 'square', 0, 0.06);
+        this.playTone(1567.98, 0.1, 'square', 0.06, 0.06);
+      }
+
+      beepHit() {
+        this.playTone(220, 0.12, 'sawtooth', 0, 0.09);
+        this.playTone(164.81, 0.18, 'sawtooth', 0.1, 0.09);
+      }
+
+      beepFanfare() {
+        const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+        const times = [0, 0.09, 0.18, 0.27, 0.40, 0.50];
+        notes.forEach((n, i) => this.playTone(n, 0.11, 'square', times[i], 0.07));
+      }
+    }
+
+    const sound = new RetroAudio();
+
+    /**
+     * ============================================================================
+     * 2. 點陣像素繪圖引擎 (48x48 單色 LCD 風格)
+     * ============================================================================
+     */
+    const LCD_SIZE = 48;
+    const PIXEL_DARK = '#20261e';
+    const PIXEL_LIGHT = '#b8c2b0';
+
+    const lcdCanvas = document.getElementById('lcdCanvas');
+    const ctx = lcdCanvas.getContext('2d');
+
+    // 酷洛米角色點陣圖 (24x24)
+    const SPRITE_KUROMI_IDLE = [
+      "....111..........111....",
+      "...11111........11111...",
+      "..1111111......1111111..",
+      "..11111111111111111111..",
+      ".1111111111111111111111.",
+      ".1111111110000111111111.",
+      ".1111111101001011111111.",
+      ".1111111100000011111111.",
+      "111111111101101111111111",
+      "111111000000000000111111",
+      "111110000000000000011111",
+      "111100011000000110001111",
+      ".1110001100000011000111.",
+      "..11000000011000000011..",
+      "...100000000000000001...",
+      "....1110000000000111....",
+      ".....11111111111111.....",
+      "....1001111001111001....",
+      "...100011111111110001...",
+      "...111111111111111111...",
+      "....1111100000011111....",
+      ".....1111......1111.....",
+      ".....111........111.....",
+      "........................"
+    ];
+
+    // 酷洛米開心眨眼表情 (24x24)
+    const SPRITE_KUROMI_HAPPY = [
+      "....111..........111....",
+      "...11111........11111...",
+      "..1111111......1111111..",
+      "..11111111111111111111..",
+      ".1111111111111111111111.",
+      ".1111111110000111111111.",
+      ".1111111101001011111111.",
+      ".1111111100000011111111.",
+      "111111111101101111111111",
+      "111111000000000000111111",
+      "111110001000000100011111",
+      "111100010100001010001111",
+      ".1110000000000000000111.",
+      "..11000000111100000011..",
+      "...100000010010000001...",
+      "....1110000110000111....",
+      "...100111111111111001...",
+      "..10001111000011110001..",
+      "...111111111111111111...",
+      "....1111111111111111....",
+      "....1111100000011111....",
+      ".....1111......1111.....",
+      "........................",
+      "........................"
+    ];
+
+    // 巴庫 Baku 小精靈 (12x12)
+    const SPRITE_BAKU = [
+      "..11....11..",
+      ".1001111001.",
+      "100000000001",
+      "101000000101",
+      "100001100001",
+      ".1000000001.",
+      "..11111111..",
+      ".1000000001.",
+      ".1000000001.",
+      "..111..111..",
+      "............",
+      "............"
+    ];
+
+    // 繪製點陣矩陣輔助函式
+    function drawSprite(targetCtx, sprite, x, y, flipX = false, invert = false) {
+      const h = sprite.length;
+      const w = sprite[0].length;
+      for (let row = 0; row < h; row++) {
+        for (let col = 0; col < w; col++) {
+          const char = sprite[row][flipX ? (w - 1 - col) : col];
+          if (char === '1') {
+            targetCtx.fillStyle = invert ? PIXEL_LIGHT : PIXEL_DARK;
+            targetCtx.fillRect(Math.round(x + col), Math.round(y + row), 1, 1);
+          } else if (char === '0') {
+            targetCtx.fillStyle = invert ? PIXEL_DARK : PIXEL_LIGHT;
+            targetCtx.fillRect(Math.round(x + col), Math.round(y + row), 1, 1);
+          }
+        }
+      }
+    }
+
+    function px(targetCtx, x, y, w = 1, h = 1, color = PIXEL_DARK) {
+      targetCtx.fillStyle = color;
+      targetCtx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    function clearLCD(targetCtx, darkBg = false) {
+      targetCtx.fillStyle = darkBg ? PIXEL_DARK : PIXEL_LIGHT;
+      targetCtx.fillRect(0, 0, LCD_SIZE, LCD_SIZE);
+    }
+
+    // 繪製小愛心 (5x5)
+    function drawHeart(targetCtx, x, y, color = PIXEL_DARK) {
+      px(targetCtx, x + 1, y, 1, 1, color);
+      px(targetCtx, x + 3, y, 1, 1, color);
+      px(targetCtx, x, y + 1, 5, 2, color);
+      px(targetCtx, x + 1, y + 3, 3, 1, color);
+      px(targetCtx, x + 2, y + 4, 1, 1, color);
+    }
+
+    // 繪製小星星 (5x5)
+    function drawStar(targetCtx, x, y, color = PIXEL_DARK) {
+      px(targetCtx, x + 2, y, 1, 5, color);
+      px(targetCtx, x, y + 2, 5, 1, color);
+      px(targetCtx, x + 1, y + 1, 3, 3, color);
+    }
+
+    // 繪製迷你骷髏頭 (7x7)
+    function drawSkull(targetCtx, x, y, color = PIXEL_DARK) {
+      px(targetCtx, x + 1, y, 5, 1, color);
+      px(targetCtx, x, y + 1, 7, 3, color);
+      px(targetCtx, x + 1, y + 4, 5, 2, color);
+      // 眼窩鏤空
+      const hole = color === PIXEL_DARK ? PIXEL_LIGHT : PIXEL_DARK;
+      px(targetCtx, x + 1, y + 2, 2, 1, hole);
+      px(targetCtx, x + 4, y + 2, 2, 1, hole);
+      px(targetCtx, x + 3, y + 5, 1, 1, hole);
+    }
+
+    /**
+     * ============================================================================
+     * 3. 12 種隨機驚喜場景 (Wakuwaku Scenes) 渲染器
+     * ============================================================================
+     */
+    const WAKUWAKU_SCENES = [
+      {
+        id: 0,
+        title: "海邊戲水",
+        desc: "酷洛米與坐在泳圈上的巴庫一起在海邊玩水！",
+        unlocked: true,
+        render: (c, t) => {
+          clearLCD(c);
+          // 太陽與雲朵
+          px(c, 2, 2, 4, 4);
+          px(c, 7, 3, 2, 1);
+          px(c, 3, 7, 1, 2);
+          // 白雲
+          px(c, 16, 4, 10, 3);
+          px(c, 18, 2, 6, 2);
+          // 海浪波紋
+          const waveShift = Math.floor(t / 12) % 4;
+          for (let x = 0; x < 48; x += 4) {
+            px(c, x, 34 + ((x + waveShift) % 2), 3, 1);
+            px(c, x, 37, 4, 11);
+          }
+          // 巴庫在泳圈上
+          const bob = Math.sin(t * 0.15) > 0 ? 0 : 1;
+          drawSprite(c, SPRITE_BAKU, 6, 21 + bob);
+          // 泳圈
+          px(c, 4, 30 + bob, 16, 3);
+          px(c, 6, 31 + bob, 12, 1, PIXEL_LIGHT);
+          // 酷洛米在右側戲水
+          drawSprite(c, SPRITE_KUROMI_HAPPY, 23, 13 - bob);
+          // 水花
+          px(c, 20, 29, 2, 2);
+          px(c, 22, 26 + bob, 1, 2);
+        }
+      },
+      {
+        id: 1,
+        title: "草莓泡泡浴",
+        desc: "泡在滿滿草莓與愛心的夢幻泡泡浴缸裡！",
+        unlocked: true,
+        render: (c, t) => {
+          clearLCD(c);
+          const bounce = Math.floor(t / 10) % 2;
+          // 周圍愛心與泡泡
+          drawHeart(c, 5, 5 + bounce);
+          drawHeart(c, 38, 7 - bounce);
+          px(c, 11, 3, 3, 3);
+          px(c, 12, 4, 1, 1, PIXEL_LIGHT);
+          // 酷洛米上半身
+          drawSprite(c, SPRITE_KUROMI_HAPPY, 12, 6 + bounce);
+          // 泡泡浴缸
+          px(c, 4, 24, 40, 3);
+          px(c, 6, 27, 36, 15);
+          px(c, 9, 42, 30, 3);
+          // 浴缸上的草莓裝飾 (鏤空反白)
+          px(c, 10, 29, 7, 7, PIXEL_LIGHT);
+          px(c, 11, 30, 5, 5, PIXEL_DARK);
+          px(c, 12, 31, 1, 1, PIXEL_LIGHT);
+          px(c, 14, 33, 1, 1, PIXEL_LIGHT);
+
+          px(c, 31, 29, 7, 7, PIXEL_LIGHT);
+          px(c, 32, 30, 5, 5, PIXEL_DARK);
+          px(c, 33, 31, 1, 1, PIXEL_LIGHT);
+          px(c, 35, 33, 1, 1, PIXEL_LIGHT);
+          // 泡泡邊緣
+          for (let bx = 6; bx < 42; bx += 5) {
+            px(c, bx, 22 + ((bx + bounce) % 2), 4, 3);
+            px(c, bx + 1, 23 + ((bx + bounce) % 2), 2, 1, PIXEL_LIGHT);
+          }
+        }
+      },
+      {
+        id: 2,
+        title: "獨輪車特技",
+        desc: "哼著小曲騎單輪車平衡大師！",
+        unlocked: true,
+        render: (c, t) => {
+          clearLCD(c);
+          const tilt = Math.floor(t / 8) % 2;
+          // 音符裝飾
+          px(c, 36, 6 + tilt, 2, 6);
+          px(c, 36, 6 + tilt, 5, 2);
+          px(c, 39, 6 + tilt, 2, 5);
+          px(c, 34, 11 + tilt, 3, 2);
+          // 酷洛米
+          drawSprite(c, SPRITE_KUROMI_IDLE, 12 + tilt, 9);
+          // 單輪車支架與輪子
+          px(c, 23 + tilt, 31, 2, 5);
+          px(c, 20 + tilt, 35, 8, 8);
+          px(c, 22 + tilt, 37, 4, 4, PIXEL_LIGHT);
+          px(c, 23 + tilt, 38, 2, 2, PIXEL_DARK);
+          // 地面草叢
+          px(c, 0, 43, 48, 5);
+          for (let gx = 2; gx < 46; gx += 8) {
+            px(c, gx, 41, 4, 2);
+          }
+        }
+      },
+      {
+        id: 3,
+        title: "蝴蝶結變裝",
+        desc: "戴上超大可愛蝴蝶結閃亮登場！",
+        unlocked: true,
+        render: (c, t) => {
+          clearLCD(c);
+          const blink = Math.floor(t / 8) % 2;
+          // 華麗邊框
+          px(c, 2, 2, 44, 2);
+          px(c, 2, 44, 44, 2);
+          px(c, 2, 2, 2, 44);
+          px(c, 44, 2, 2, 44);
+          // 四角閃光
+          drawStar(c, 5, 5 + blink);
+          drawStar(c, 38, 5 + (1 - blink));
+          drawStar(c, 5, 37);
+          drawStar(c, 38, 37);
+          // 大蝴蝶結頭飾
+          px(c, 15, 6, 6, 6);
+          px(c, 27, 6, 6, 6);
+          px(c, 21, 7, 6, 4);
+          px(c, 22, 8, 4, 2, PIXEL_LIGHT);
+          // 酷洛米
+          drawSprite(c, SPRITE_KUROMI_HAPPY, 12, 13);
+        }
+      },
+      {
+        id: 4,
+        title: "曬衣服日常",
+        desc: "晴空萬里下晾著酷洛米的小衣物與襪子！",
+        unlocked: true,
+        render: (c, t) => {
+          clearLCD(c);
+          const sway = Math.floor(t / 12) % 2;
+          // 雲朵
+          px(c, 18, 4, 12, 3);
+          px(c, 20, 2, 8, 2);
+          // 曬衣繩
+          px(c, 0, 14, 48, 1);
+          px(c, 12, 15, 24, 1);
+          // 左邊襪子
+          px(c, 6 + sway, 15, 4, 9);
+          px(c, 6 + sway, 22, 6, 3);
+          // 中間小上衣
+          px(c, 18 - sway, 16, 12, 11);
+          px(c, 15 - sway, 17, 3, 5);
+          px(c, 30 - sway, 17, 3, 5);
+          px(c, 22 - sway, 16, 4, 2, PIXEL_LIGHT);
+          // 右邊小裙子
+          px(c, 36 + sway, 15, 7, 10);
+          px(c, 35 + sway, 23, 9, 3);
+          // 地面小草
+          px(c, 0, 42, 48, 6);
+          px(c, 8, 40, 3, 2);
+          px(c, 34, 40, 4, 2);
+        }
+      },
+      {
+        id: 5,
+        title: "悠閒午睡",
+        desc: "在草地上趴著打盹，夢見美味醃蘿蔔～",
+        unlocked: true,
+        render: (c, t) => {
+          clearLCD(c);
+          const zStep = Math.floor(t / 10) % 3;
+          // 漂浮 Zzz
+          if (zStep >= 0) { px(c, 34, 12, 4, 1); px(c, 35, 13, 2, 1); px(c, 34, 14, 4, 1); }
+          if (zStep >= 1) { px(c, 39, 7, 5, 1); px(c, 40, 8, 3, 1); px(c, 39, 9, 5, 1); }
+          // 酷洛米趴睡
+          drawSprite(c, SPRITE_KUROMI_IDLE, 10, 15);
+          // 閉眼線條覆蓋
+          px(c, 16, 25, 4, 2, PIXEL_LIGHT);
+          px(c, 24, 25, 4, 2, PIXEL_LIGHT);
+          px(c, 17, 26, 3, 1, PIXEL_DARK);
+          px(c, 24, 26, 3, 1, PIXEL_DARK);
+          // 地面與小花
+          px(c, 0, 38, 48, 10);
+          px(c, 6, 35, 3, 3);
+          px(c, 7, 36, 1, 1, PIXEL_LIGHT);
+        }
+      },
+      {
+        id: 6,
+        title: "章魚燒派對",
+        desc: "剛出爐熱騰騰的章魚燒，一口接一口！",
+        unlocked: false,
+        render: (c, t) => {
+          clearLCD(c);
+          const steam = Math.floor(t / 8) % 2;
+          drawSprite(c, SPRITE_KUROMI_HAPPY, 12, 6);
+          // 盤子與章魚燒
+          px(c, 10, 38, 28, 3);
+          px(c, 14, 32, 6, 6);
+          px(c, 21, 32, 6, 6);
+          px(c, 28, 32, 6, 6);
+          // 熱氣
+          px(c, 16, 27 + steam, 1, 3);
+          px(c, 23, 26 - steam, 1, 3);
+          px(c, 30, 27 + steam, 1, 3);
+        }
+      },
+      {
+        id: 7,
+        title: "惡魔搖滾樂",
+        desc: "抱著電吉他盡情彈奏酷洛米龐克搖滾！",
+        unlocked: false,
+        render: (c, t) => {
+          clearLCD(c);
+          const strum = Math.floor(t / 6) % 2;
+          drawSprite(c, SPRITE_KUROMI_HAPPY, 10, 8 - strum);
+          // 電吉他
+          px(c, 14, 27 + strum, 16, 6);
+          px(c, 28, 25 + strum, 12, 2);
+          px(c, 38, 23 + strum, 4, 4);
+          // 音符
+          drawStar(c, 38, 6 + strum);
+          px(c, 6, 10 - strum, 2, 6);
+          px(c, 6, 10 - strum, 4, 2);
+        }
+      },
+      {
+        id: 8,
+        title: "寫秘密日記",
+        desc: "在書桌前認真寫下今天的《酷洛米筆記》！",
+        unlocked: false,
+        render: (c, t) => {
+          clearLCD(c);
+          const write = Math.floor(t / 7) % 2;
+          drawSprite(c, SPRITE_KUROMI_IDLE, 12, 7);
+          // 書桌與筆記本
+          px(c, 4, 31, 40, 14);
+          px(c, 14, 27, 20, 6, PIXEL_LIGHT);
+          px(c, 15, 28, 18, 4, PIXEL_DARK);
+          // 羽毛筆
+          px(c, 28 + write, 21, 2, 7);
+          px(c, 30 + write, 19, 3, 3);
+        }
+      },
+      {
+        id: 9,
+        title: "星空許願夜",
+        desc: "在滿天流星雨的夜晚雙手合十許願！",
+        unlocked: false,
+        render: (c, t) => {
+          clearLCD(c);
+          const twinkle = Math.floor(t / 9) % 2;
+          drawStar(c, 5, 4 + twinkle);
+          drawStar(c, 37, 6 - twinkle);
+          px(c, 22, 3, 2, 2);
+          // 流星
+          px(c, 8, 12, 6, 1);
+          px(c, 13, 11, 2, 2);
+          drawSprite(c, SPRITE_KUROMI_HAPPY, 12, 16);
+          px(c, 0, 40, 48, 8);
+        }
+      },
+      {
+        id: 10,
+        title: "黑森林蛋糕",
+        desc: "享用最愛的超豪華櫻桃巧克力蛋糕！",
+        unlocked: false,
+        render: (c, t) => {
+          clearLCD(c);
+          const bite = Math.floor(t / 10) % 2;
+          drawHeart(c, 6, 8 + bite);
+          drawHeart(c, 37, 8 - bite);
+          drawSprite(c, SPRITE_KUROMI_HAPPY, 12, 6);
+          // 雙層大蛋糕
+          px(c, 12, 33, 24, 9);
+          px(c, 16, 28, 16, 5);
+          px(c, 22, 24, 4, 4); // 櫻桃
+          px(c, 14, 36, 20, 2, PIXEL_LIGHT);
+        }
+      },
+      {
+        id: 11,
+        title: "魔法小魔女",
+        desc: "揮動骷髏魔法杖變出愛心魔法陣！",
+        unlocked: false,
+        render: (c, t) => {
+          clearLCD(c);
+          const spark = Math.floor(t / 6) % 2;
+          drawSprite(c, SPRITE_KUROMI_HAPPY, 8, 10);
+          // 魔法杖
+          px(c, 33, 16, 2, 22);
+          drawSkull(c, 30, 9 + spark);
+          drawStar(c, 38, 6 - spark);
+          drawHeart(c, 37, 17 + spark);
+        }
+      }
+    ];
+
+    /**
+     * ============================================================================
+     * 4. 遊戲核心狀態機 (Home, Menu, Feed, Wakuwaku, MiniGame, Clean, Sleep)
+     * ============================================================================
+     */
+    const MENU_ITEMS = [
+      { id: 'feed', label: '餵食點心', icon: '🍰' },
+      { id: 'waku', label: '驚喜場景', icon: '✨' },
+      { id: 'game', label: '接接樂', icon: '🎮' },
+      { id: 'clean', label: '打掃清潔', icon: '🧹' },
+      { id: 'sleep', label: '關燈睡覺', icon: '💤' }
+    ];
+
+    const FOOD_ITEMS = [
+      { name: '章魚燒', hunger: 25, happy: 10 },
+      { name: '草莓蛋糕', hunger: 20, happy: 20 },
+      { name: '黑櫻桃派', hunger: 30, happy: 15 }
+    ];
+
+    const state = {
+      screen: 'HOME', // HOME | MENU | FEED_SELECT | FEED_ANIM | WAKUWAKU | MINIGAME | CLEAN_ANIM | SLEEP
+      menuIndex: 0,
+      foodIndex: 0,
+      hunger: 80,     // 0 - 100
+      happiness: 85,  // 0 - 100
+      cleanliness: 90,// 0 - 100
+      isSleeping: false,
+      poopCount: 0,
+      tick: 0,
+      petX: 12,
+      petDir: 1,
+      animTimer: 0,
+      activeScene: WAKUWAKU_SCENES[0],
+      // 小遊戲狀態
+      game: {
+        playerX: 16,
+        score: 0,
+        lives: 3,
+        items: [], // { x, y, type: 'star' | 'heart' | 'bomb' }
+        over: false
+      }
+    };
+
+    // 更新底部狀態提示文字
+    function setBanner(msg) {
+      document.getElementById('statusBanner').textContent = msg;
+    }
+
+    // 觸發隨機驚喜場景 (可指定或隨機抽取)
+    function triggerWakuwakuScene(specificId = null) {
+      let chosen;
+      if (specificId !== null) {
+        chosen = WAKUWAKU_SCENES.find(s => s.id === specificId) || WAKUWAKU_SCENES[0];
+      } else {
+        // 優先提高尚未解鎖場景的機率
+        const locked = WAKUWAKU_SCENES.filter(s => !s.unlocked);
+        if (locked.length > 0 && Math.random() < 0.65) {
+          chosen = locked[Math.floor(Math.random() * locked.length)];
+        } else {
+          chosen = WAKUWAKU_SCENES[Math.floor(Math.random() * WAKUWAKU_SCENES.length)];
+        }
+      }
+
+      const wasNew = !chosen.unlocked;
+      chosen.unlocked = true;
+      state.activeScene = chosen;
+      state.screen = 'WAKUWAKU';
+      state.animTimer = 140; // 播放約 4.5 秒
+      state.happiness = Math.min(100, state.happiness + 12);
+
+      if (wasNew) {
+        sound.beepFanfare();
+        setBanner(`🎉 解鎖新場景：【${chosen.title}】！`);
+      } else {
+        sound.beepConfirm();
+        setBanner(`✨ 正在播放：【${chosen.title}】`);
+      }
+      renderAlbum();
+    }
+
+    // 供 HTML 圖鑑卡片點擊直接觀看
+    window.previewSceneFromAlbum = function(id) {
+      const scene = WAKUWAKU_SCENES.find(s => s.id === id);
+      if (!scene) return;
+      if (!scene.unlocked) {
+        sound.beepCancel();
+        setBanner('🔒 此場景尚未解鎖！多陪酷洛米玩或玩小遊戲吧！');
+        return;
+      }
+      triggerWakuwakuScene(id);
+    };
+
+    /**
+     * ============================================================================
+     * 5. 三顆實體按鍵事件處理 (A = 左/選擇, B = 中/確認, C = 右/返回)
+     * ============================================================================
+     */
+    function pressButtonA() {
+      flashPhysicalBtn('btnA');
+      if (state.screen === 'HOME') {
+        sound.beepSelect();
+        state.screen = 'MENU';
+        state.menuIndex = 0;
+      } else if (state.screen === 'MENU') {
+        sound.beepSelect();
+        state.menuIndex = (state.menuIndex + 1) % MENU_ITEMS.length;
+      } else if (state.screen === 'FEED_SELECT') {
+        sound.beepSelect();
+        state.foodIndex = (state.foodIndex + 1) % FOOD_ITEMS.length;
+      } else if (state.screen === 'MINIGAME') {
+        if (!state.game.over) {
+          state.game.playerX = Math.max(0, state.game.playerX - 5);
+          sound.beepSelect();
+        } else {
+          startMiniGame();
+        }
+      } else if (state.screen === 'SLEEP') {
+        sound.beepSelect();
+        state.isSleeping = false;
+        state.screen = 'HOME';
+        setBanner('☀️ 酷洛米起床伸懶腰囉！');
+      } else {
+        sound.beepSelect();
+        state.screen = 'HOME';
+      }
+    }
+
+    function pressButtonB() {
+      flashPhysicalBtn('btnB');
+      if (state.screen === 'HOME') {
+        sound.beepConfirm();
+        state.screen = 'MENU';
+        state.menuIndex = 0;
+      } else if (state.screen === 'MENU') {
+        const selected = MENU_ITEMS[state.menuIndex].id;
+        if (selected === 'feed') {
+          sound.beepConfirm();
+          state.screen = 'FEED_SELECT';
+          state.foodIndex = 0;
+        } else if (selected === 'waku') {
+          triggerWakuwakuScene();
+        } else if (selected === 'game') {
+          sound.beepConfirm();
+          startMiniGame();
+        } else if (selected === 'clean') {
+          sound.beepFanfare();
+          state.poopCount = 0;
+          state.cleanliness = 100;
+          state.happiness = Math.min(100, state.happiness + 8);
+          state.screen = 'CLEAN_ANIM';
+          state.animTimer = 65;
+          setBanner('🧹 螢幕刷得亮晶晶！');
+        } else if (selected === 'sleep') {
+          sound.beepConfirm();
+          state.isSleeping = !state.isSleeping;
+          state.screen = state.isSleeping ? 'SLEEP' : 'HOME';
+          setBanner(state.isSleeping ? '💤 關燈睡覺中，祝酷洛米有個好夢～' : '☀️ 酷洛米醒來了！');
+        }
+      } else if (state.screen === 'FEED_SELECT') {
+        sound.beepEat();
+        const food = FOOD_ITEMS[state.foodIndex];
+        state.hunger = Math.min(100, state.hunger + food.hunger);
+        state.happiness = Math.min(100, state.happiness + food.happy);
+        state.screen = 'FEED_ANIM';
+        state.animTimer = 70;
+        setBanner(`😋 酷洛米吃掉了${food.name}！超滿足！`);
+        // 餵食後 35% 機率自動觸發驚喜場景
+        setTimeout(() => {
+          if (state.screen === 'HOME' && Math.random() < 0.35) {
+            triggerWakuwakuScene();
+          }
+        }, 2400);
+      } else if (state.screen === 'MINIGAME') {
+        if (state.game.over) {
+          startMiniGame();
+        } else {
+          // 中鍵在遊戲中可快速衝刺回中央
+          state.game.playerX = 12;
+          sound.beepSelect();
+        }
+      } else if (state.screen === 'WAKUWAKU') {
+        triggerWakuwakuScene();
+      } else if (state.screen === 'SLEEP') {
+        sound.beepConfirm();
+        state.isSleeping = false;
+        state.screen = 'HOME';
+        setBanner('☀️ 酷洛米醒來了！');
+      }
+    }
+
+    function pressButtonC() {
+      flashPhysicalBtn('btnC');
+      if (state.screen === 'MINIGAME') {
+        if (!state.game.over) {
+          state.game.playerX = Math.min(24, state.game.playerX + 5);
+          sound.beepSelect();
+        } else {
+          sound.beepCancel();
+          state.screen = 'HOME';
+        }
+      } else if (state.screen !== 'HOME' && state.screen !== 'SLEEP') {
+        sound.beepCancel();
+        state.screen = 'HOME';
+      } else if (state.screen === 'HOME') {
+        // 首頁按右鍵快速進入接接樂小遊戲
+        sound.beepConfirm();
+        startMiniGame();
+      }
+    }
+
+    function flashPhysicalBtn(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('pressed');
+      setTimeout(() => el.classList.remove('pressed'), 110);
+    }
+
+    // 綁定實體按鈕與鍵盤控制
+    document.getElementById('btnA').addEventListener('click', pressButtonA);
+    document.getElementById('btnB').addEventListener('click', pressButtonB);
+    document.getElementById('btnC').addEventListener('click', pressButtonC);
+    document.getElementById('btnTriggerWaku').addEventListener('click', () => triggerWakuwakuScene());
+
+    document.getElementById('btnSoundToggle').addEventListener('click', () => {
+      sound.muted = !sound.muted;
+      document.getElementById('soundIcon').textContent = sound.muted ? '🔇' : '🔊';
+      document.getElementById('soundText').textContent = sound.muted ? '已靜音' : '音效開啟';
+      if (!sound.muted) sound.beepSelect();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        pressButtonA();
+      } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        pressButtonB();
+      } else if (e.key === 'ArrowRight' || e.key === 'Escape' || e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        pressButtonC();
+      }
+    });
+
+    /**
+     * ============================================================================
+     * 6. 接接樂小遊戲邏輯 (Star & Heart Catcher)
+     * ============================================================================
+     */
+    function startMiniGame() {
+      state.screen = 'MINIGAME';
+      state.game = {
+        playerX: 12,
+        score: 0,
+        lives: 3,
+        items: [],
+        over: false
+      };
+      setBanner('🎮 接接樂：用左/右粉鍵移動接住星星與愛心，躲開炸彈！');
+    }
+
+    function updateMiniGame() {
+      const g = state.game;
+      if (g.over) return;
+
+      // 生成掉落物
+      if (state.tick % 16 === 0) {
+        const rand = Math.random();
+        const type = rand < 0.5 ? 'star' : (rand < 0.8 ? 'heart' : 'bomb');
+        g.items.push({
+          x: 2 + Math.floor(Math.random() * 38),
+          y: 6,
+          type
+        });
+      }
+
+      // 更新掉落物位置與碰撞判定
+      for (let i = g.items.length - 1; i >= 0; i--) {
+        const item = g.items[i];
+        if (state.tick % 2 === 0) {
+          item.y += 1;
+        }
+
+        // 酷洛米接取判定區 (g.playerX + 4 ~ g.playerX + 20, y >= 25)
+        if (item.y >= 24 && item.y <= 38 && item.x + 4 >= g.playerX + 3 && item.x <= g.playerX + 21) {
+          if (item.type === 'bomb') {
+            sound.beepHit();
+            g.lives -= 1;
+            if (g.lives <= 0) {
+              g.over = true;
+              finishMiniGame();
+            }
+          } else {
+            sound.beepCatch();
+            g.score += (item.type === 'heart' ? 2 : 1);
+            if (g.score >= 10 && g.score % 10 === 0) {
+              // 每達 10 分解鎖一張新場景
+              const locked = WAKUWAKU_SCENES.filter(s => !s.unlocked);
+              if (locked.length > 0) {
+                locked[0].unlocked = true;
+                renderAlbum();
+                setBanner(`🌟 得分破 ${g.score}！解鎖新場景【${locked[0].title}】！`);
+              }
+            }
+          }
+          g.items.splice(i, 1);
+          continue;
+        }
+
+        if (item.y > 47) {
+          g.items.splice(i, 1);
+        }
+      }
+    }
+
+    function finishMiniGame() {
+      state.happiness = Math.min(100, state.happiness + Math.min(30, state.game.score * 2));
+      setBanner(`🏆 遊戲結束！獲得 ${state.game.score} 分，酷洛米心情大幅提升！`);
+    }
+
+    /**
+     * ============================================================================
+     * 7. LCD 畫面主渲染迴圈 (30 FPS 復古像素更新)
+     * ============================================================================
+     */
+    function drawTopStatusBar() {
+      // 頂部狀態列底線
+      px(ctx, 0, 6, 48, 1, PIXEL_DARK);
+
+      // 飽食度愛心/飯糰格 (左側 3 格)
+      const hungerBars = Math.ceil((state.hunger / 100) * 3);
+      for (let i = 0; i < 3; i++) {
+        if (i < hungerBars) {
+          px(ctx, 2 + i * 5, 2, 4, 3, PIXEL_DARK);
+        } else {
+          px(ctx, 2 + i * 5, 2, 4, 3, PIXEL_DARK);
+          px(ctx, 3 + i * 5, 3, 2, 1, PIXEL_LIGHT);
+        }
+      }
+
+      // 中央迷你骷髏標誌
+      drawSkull(ctx, 20, 0);
+
+      // 心情值 (右側 3 格)
+      const happyBars = Math.ceil((state.happiness / 100) * 3);
+      for (let i = 0; i < 3; i++) {
+        if (i < happyBars) {
+          px(ctx, 32 + i * 5, 2, 4, 3, PIXEL_DARK);
+        } else {
+          px(ctx, 32 + i * 5, 2, 4, 3, PIXEL_DARK);
+          px(ctx, 33 + i * 5, 3, 2, 1, PIXEL_LIGHT);
+        }
+      }
+    }
+
+    function drawPixelText(text, x, y, color = PIXEL_DARK) {
+      ctx.fillStyle = color;
+      ctx.font = 'bold 8px "DotGothic16", monospace';
+      ctx.textBaseline = 'top';
+      ctx.fillText(text, x, y);
+    }
+
+    function renderLCD() {
+      state.tick++;
+
+      // 隨時間緩慢消耗數值與產生小便便
+      if (state.tick % 450 === 0 && !state.isSleeping) {
+        state.hunger = Math.max(10, state.hunger - 4);
+        state.happiness = Math.max(10, state.happiness - 3);
+        if (Math.random() < 0.25 && state.poopCount < 2) {
+          state.poopCount++;
+          setBanner('💩 哎呀！螢幕角落出現便便了，快用「打掃清潔」吧！');
+        }
+      }
+
+      // 1. 首頁待機畫面 (HOME)
+      if (state.screen === 'HOME') {
+        clearLCD(ctx);
+        drawTopStatusBar();
+
+        // 酷洛米左右散步與跳動
+        if (state.tick % 12 === 0) {
+          state.petX += state.petDir * 2;
+          if (state.petX >= 20) state.petDir = -1;
+          if (state.petX <= 4) state.petDir = 1;
+        }
+        const hop = Math.floor(state.tick / 6) % 2;
+        const sprite = state.happiness >= 60 ? SPRITE_KUROMI_IDLE : SPRITE_KUROMI_IDLE;
+        drawSprite(ctx, sprite, state.petX, 16 - hop, state.petDir < 0);
+
+        // 心情好時飄出小愛心
+        if (state.happiness >= 75 && Math.floor(state.tick / 15) % 2 === 0) {
+          drawHeart(ctx, state.petX + 20, 11 - hop);
+        }
+
+        // 角落便便
+        for (let p = 0; p < state.poopCount; p++) {
+          const pxBase = 38 - p * 8;
+          px(ctx, pxBase + 2, 36, 2, 2);
+          px(ctx, pxBase + 1, 38, 4, 2);
+          px(ctx, pxBase, 40, 6, 2);
+        }
+
+        // 地面線條
+        px(ctx, 0, 43, 48, 1);
+        for (let gx = (state.tick % 6); gx < 48; gx += 6) {
+          px(ctx, gx, 45, 2, 1);
+        }
+      }
+
+      // 2. 選單模式 (MENU)
+      else if (state.screen === 'MENU') {
+        clearLCD(ctx);
+        drawTopStatusBar();
+        const item = MENU_ITEMS[state.menuIndex];
+
+        // 選單外框
+        px(ctx, 3, 10, 42, 34);
+        px(ctx, 4, 11, 40, 32, PIXEL_LIGHT);
+
+        // 左右切換箭頭
+        const arrowBlink = Math.floor(state.tick / 8) % 2;
+        px(ctx, 6 - arrowBlink, 25, 2, 3);
+        px(ctx, 40 + arrowBlink, 25, 2, 3);
+
+        // 選單圖示像素化呈現
+        if (item.id === 'feed') {
+          // 飯糰/蛋糕圖示
+          px(ctx, 21, 15, 6, 3);
+          px(ctx, 18, 18, 12, 4);
+          px(ctx, 16, 22, 16, 4);
+        } else if (item.id === 'waku') {
+          drawStar(ctx, 17, 16);
+          drawHeart(ctx, 25, 18);
+        } else if (item.id === 'game') {
+          drawSkull(ctx, 20, 16);
+        } else if (item.id === 'clean') {
+          px(ctx, 23, 14, 2, 7);
+          px(ctx, 18, 21, 12, 5);
+        } else if (item.id === 'sleep') {
+          px(ctx, 19, 15, 6, 8);
+          px(ctx, 21, 16, 5, 6, PIXEL_LIGHT);
+        }
+
+        drawPixelText(item.label, 8, 30);
+      }
+
+      // 3. 選擇食物 (FEED_SELECT)
+      else if (state.screen === 'FEED_SELECT') {
+        clearLCD(ctx);
+        drawTopStatusBar();
+        const food = FOOD_ITEMS[state.foodIndex];
+        drawPixelText('選擇點心:', 6, 10);
+        drawPixelText('▶' + food.name, 4, 23);
+        drawPixelText(`飽食+${food.hunger}`, 8, 35);
+      }
+
+      // 4. 餵食動畫 (FEED_ANIM)
+      else if (state.screen === 'FEED_ANIM') {
+        clearLCD(ctx);
+        drawTopStatusBar();
+        const bite = Math.floor(state.animTimer / 10) % 2;
+        drawSprite(ctx, bite ? SPRITE_KUROMI_HAPPY : SPRITE_KUROMI_IDLE, 16, 14);
+
+        // 逐漸被吃掉的食物
+        if (state.animTimer > 45) {
+          px(ctx, 6, 26, 8, 8);
+        } else if (state.animTimer > 20) {
+          px(ctx, 6, 30, 6, 4);
+        } else {
+          drawHeart(ctx, 7, 16);
+        }
+
+        state.animTimer--;
+        if (state.animTimer <= 0) {
+          state.screen = 'HOME';
+        }
+      }
+
+      // 5. 隨機驚喜場景 (WAKUWAKU)
+      else if (state.screen === 'WAKUWAKU') {
+        state.activeScene.render(ctx, state.tick);
+        // 底部場景標題反白字幕條
+        px(ctx, 0, 40, 48, 8, PIXEL_DARK);
+        drawPixelText(state.activeScene.title, 4, 40, PIXEL_LIGHT);
+
+        state.animTimer--;
+        if (state.animTimer <= 0) {
+          state.screen = 'HOME';
+        }
+      }
+
+      // 6. 接接樂小遊戲 (MINIGAME)
+      else if (state.screen === 'MINIGAME') {
+        clearLCD(ctx);
+        updateMiniGame();
+
+        // 頂部計分與生命值
+        drawPixelText(`S:${state.game.score}`, 2, 0);
+        for (let l = 0; l < state.game.lives; l++) {
+          drawHeart(ctx, 30 + l * 6, 1);
+        }
+        px(ctx, 0, 7, 48, 1);
+
+        if (state.game.over) {
+          drawPixelText('GAME OVER', 4, 15);
+          drawPixelText(`得分:${state.game.score}`, 8, 26);
+          drawPixelText('按中鍵重玩', 4, 36);
+        } else {
+          // 繪製掉落道具
+          state.game.items.forEach(item => {
+            if (item.type === 'star') drawStar(ctx, item.x, item.y);
+            else if (item.type === 'heart') drawHeart(ctx, item.x, item.y);
+            else {
+              // 炸彈
+              px(ctx, item.x + 1, item.y + 1, 4, 4);
+              px(ctx, item.x + 2, item.y, 2, 1);
+            }
+          });
+
+          // 繪製酷洛米玩家
+          drawSprite(ctx, SPRITE_KUROMI_HAPPY, state.game.playerX, 24);
+        }
+      }
+
+      // 7. 打掃刷屏動畫 (CLEAN_ANIM)
+      else if (state.screen === 'CLEAN_ANIM') {
+        clearLCD(ctx);
+        drawSprite(ctx, SPRITE_KUROMI_HAPPY, 12, 16);
+        const wiperX = Math.floor((state.animTimer / 65) * 44);
+        px(ctx, wiperX, 4, 3, 40);
+        drawStar(ctx, 8, 10);
+        drawStar(ctx, 34, 12);
+
+        state.animTimer--;
+        if (state.animTimer <= 0) {
+          state.screen = 'HOME';
+        }
+      }
+
+      // 8. 關燈睡覺畫面 (SLEEP)
+      else if (state.screen === 'SLEEP') {
+        clearLCD(ctx, true); // 深色夜空背景
+        const zPulse = Math.floor(state.tick / 12) % 2;
+        drawPixelText('Zzz...', 22, 8 + zPulse, PIXEL_LIGHT);
+        // 月亮
+        px(ctx, 6, 6, 6, 8, PIXEL_LIGHT);
+        px(ctx, 9, 7, 5, 6, PIXEL_DARK);
+        // 酷洛米蓋被睡覺 (反白像素)
+        drawSprite(ctx, SPRITE_KUROMI_IDLE, 12, 18, false, true);
+        px(ctx, 8, 34, 32, 10, PIXEL_LIGHT);
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 8. 渲染「隨機驚喜場景圖鑑」與左右側邊預覽卡
+     * ============================================================================
+     */
+    function renderAlbum() {
+      const grid = document.getElementById('albumGrid');
+      const badge = document.getElementById('collectionBadge');
+      const unlockedCount = WAKUWAKU_SCENES.filter(s => s.unlocked).length;
+      badge.textContent = `已收集 ${unlockedCount} / ${WAKUWAKU_SCENES.length}`;
+
+      grid.innerHTML = '';
+      WAKUWAKU_SCENES.forEach(scene => {
+        const card = document.createElement('div');
+        card.className = `scene-card p-2 flex flex-col items-center cursor-pointer ${scene.unlocked ? '' : 'opacity-65 grayscale'}`;
+        card.onclick = () => previewSceneFromAlbum(scene.id);
+
+        const screenBox = document.createElement('div');
+        screenBox.className = 'w-full aspect-square bg-[#b8c2b0] rounded-lg p-1 border border-purple-200 flex items-center justify-center relative overflow-hidden';
+
+        const miniCanvas = document.createElement('canvas');
+        miniCanvas.width = 48;
+        miniCanvas.height = 48;
+        miniCanvas.className = 'w-full h-full rounded';
+        const mCtx = miniCanvas.getContext('2d');
+
+        if (scene.unlocked) {
+          scene.render(mCtx, 10);
+        } else {
+          clearLCD(mCtx);
+          drawSkull(mCtx, 20, 14);
+          mCtx.fillStyle = PIXEL_DARK;
+          mCtx.font = 'bold 8px "DotGothic16", monospace';
+          mCtx.fillText('???', 16, 32);
+        }
+
+        screenBox.appendChild(miniCanvas);
+        card.appendChild(screenBox);
+
+        const title = document.createElement('p');
+        title.className = 'text-[11px] font-bold text-purple-900 mt-1.5 text-center truncate w-full';
+        title.textContent = scene.unlocked ? `${scene.id + 1}. ${scene.title}` : `${scene.id + 1}. 未解鎖`;
+        card.appendChild(title);
+
+        grid.appendChild(card);
+      });
+
+      // 同步更新桌機版左右 6 張環繞預覽小畫布
+      for (let i = 0; i < 6; i++) {
+        const sideCanvas = document.getElementById(`sidePreview${i}`);
+        if (sideCanvas) {
+          const sCtx = sideCanvas.getContext('2d');
+          WAKUWAKU_SCENES[i].render(sCtx, 8);
+        }
+      }
+    }
+
+    // 啟動遊戲主迴圈
+    window.onload = function() {
+      renderAlbum();
+      setInterval(renderLCD, 36); // 約 28 FPS 復古 LCD 更新率
+    };
+  </script>
+</body>
+</html>
